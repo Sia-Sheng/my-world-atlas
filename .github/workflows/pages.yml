@@ -1,0 +1,48 @@
+name: Publish My World
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Unpack verified static website
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import json
+          with ZipFile("My-World-GitHub-Pages部署包.zip") as package:
+              for entry in package.infolist():
+                  path = Path(entry.filename)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise ValueError("Unsafe archive path")
+              package.extractall("_site")
+          assert Path("_site/index.html").is_file()
+          assert Path("_site/assets/galaxy-background.png").is_file()
+          # Public static releases use bundled, verified areas only.
+          # Live lookup needs application-wide server-side rate limiting.
+          config = Path("_site/data/boundary-config.json")
+          data = json.loads(config.read_text())
+          data["enabled"] = False
+          config.write_text(json.dumps(data))
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
