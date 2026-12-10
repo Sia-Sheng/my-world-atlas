@@ -31,6 +31,12 @@ jobs:
                   if path.is_absolute() or ".." in path.parts:
                       raise ValueError("Unsafe archive path")
               package.extractall("_site")
+          # Apply reviewable application source updates over the bundled map assets.
+          from shutil import copyfile
+          for name in ("index.html", "style.css", "app.js", "photos.js"):
+              source = Path("public") / name
+              if source.is_file():
+                  copyfile(source, Path("_site") / name)
           assert Path("_site/index.html").is_file()
           assert Path("_site/assets/galaxy-background.png").is_file()
           # Public static releases use bundled, verified areas only.
