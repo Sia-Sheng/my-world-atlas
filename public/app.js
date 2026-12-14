@@ -305,15 +305,15 @@ function refreshPhoto() {
   });
   const full=pendingPhotos.length>=WorldPhotos.MAX;
   $('#photoFile').disabled=photoBusy||full;$('#photoUploadLabel').classList.toggle('is-disabled',photoBusy||full);
-  $('#photoUploadText').textContent=full?'已添加 10 张':'＋ 添加照片';
+  $('#photoUploadText').textContent=full?'已添加 10 张':'添加旅行照片（最多 10 张）';
   $('#photoStatus').textContent=photoBusy?'正在整理照片…':pendingPhotos.length+' / 10 张 · 可分批添加，点击照片预览';
 }
 async function compressPhoto(file) {
   if(file.size>25e6)throw Error('请选一张 25 MB 以内的照片');
-  if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type))throw Error('请选择 JPG、PNG 或 WebP 照片');
+  if(!WorldPhotos.isImageFile(file))throw Error('请选择 JPG、PNG、WebP 或手机照片文件');
   const url=URL.createObjectURL(file),image=new Image();
   try {
-    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('无法读取这张照片，请转换为 JPG 或 PNG 后重试'));image.src=url;});
+    await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{image.onload=null;image.onerror=null;reject(Error('照片读取超时，请换一张 JPG 或 PNG 后重试'));},15000);image.onload=()=>{clearTimeout(timer);resolve();};image.onerror=()=>{clearTimeout(timer);reject(Error('无法读取这张照片，请转换为 JPG 或 PNG 后重试'));};image.src=url;});
     const ratio=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
